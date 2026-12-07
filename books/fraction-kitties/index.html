@@ -138,6 +138,7 @@ h1{font-size:clamp(38px,7vw,52px);font-weight:800}
 .sticky{margin:4px 0;font:21px/1.15 'Gochi Hand',cursive;background:#fff59d;color:#2a2a2a;padding:10px 14px;transform:rotate(-2deg);box-shadow:0 6px 12px #0003;max-width:250px}
 .crack{min-height:48px;padding:0 18px;border-radius:99px;border:3px solid #2f7bff;color:#2f7bff;font-weight:800;background:var(--card)}
 .crack[hidden]{display:none}
+body.notut .crack{display:none!important}
 .bad{animation:no .4s}
 @keyframes no{25%{transform:translateX(-9px)}75%{transform:translateX(9px)}}
 .prize{display:none;text-align:center;gap:8px;justify-items:center}
@@ -201,6 +202,7 @@ h1{font-size:clamp(38px,7vw,52px);font-weight:800}
 <div id="bonus" hidden></div>
 <main class="grid" id="grid"></main>
 <footer class="foot" id="foot"><button id="reset">Grown-ups: start the collection over</button></footer>
+<footer class="foot" id="tutfoot"><button id="tutb">Grown-ups: step-by-step help is off (turn on)</button></footer>
 <div id="play"><div class="stage" id="stage"></div></div>
 <div id="toast"></div>
 <script>
@@ -506,8 +508,9 @@ function checkF(){
  const B=cur.B,q=B.L[B.i];if(!q||q.done||cur.typed==='')return;const el=$(`.fb[data-k="${q.k}"]`),v=+cur.typed;
  if(v===q.ans){SFX.ding();fillF(q);return nextF()}
  cur.tries++;q.miss=(q.miss||0)+1;SFX.boop();shake(el);cur.typed='';el.textContent='';bump();
- const m=whyF(v,q);msg(m);if(q.miss>=2)setTimeout(()=>startHelpF(m),900);else say(m)}
+ const m=whyF(v,q);msg(m);if(tut()&&q.miss>=2)setTimeout(()=>startHelpF(m),900);else say(m)}
 function startHelpF(pre){
+ if(!tut())return;
  if(!cur||cur.H||cur.ph!=='solve')return;const q=cur.B.L[cur.B.i];if(!q||q.done)return;
  cur.helped=1;cur.H={s:planFq(cur.p,q),i:0,t:'',q};cur.typed='';const el=$(`.fb[data-k="${q.k}"]`);if(el)el.textContent='';
  $('#help').classList.add('on');$('#crack').hidden=true;msg('Let’s crack this box together, one step at a time.');rHelp();say(typeof pre==='string'?pre:'','Let’s crack it together, one step at a time.',cur.H.s[0].q)}
@@ -565,7 +568,7 @@ $('#bonus').onclick=e=>{if(e.target.id!=='hunt')return;ac();const SE=ser(),pool=
  if(SE===SER[2]){const rn=n=>Math.floor(Math.random()*n),bb=3+rn(7);let aa=1+rn(bb-1);while(gcd(aa,bb)!==1)aa=1+rn(bb-1);const k1=3+rn(5),k2=2+rn(5),r=Math.random();q=r<.25?{a:aa,b:bb,d:bb*k1}:r<.5?{a:aa,b:bb,c:aa*k1,m:'d'}:r<.75?{F:[[aa*k1,bb*k1],[null,null]],simp:1}:{F:[[aa,bb],[null,bb*k1],[aa*(k1===k2?k2+1:k2),null]]}}
  if(!toy)return;open({id:'Bonus',...q,toy,bonus:1,s:SER.indexOf(SE)+1},SE.bc[Math.floor(Math.random()*6)])};
 $('#snd1').onclick=toggleSnd;
-$('#foot').onclick=e=>{const id=e.target.id;if(id==='reset')$('#foot').innerHTML='<span>Start over? Every kitty goes back in its bag.</span><button class="yes" id="yes">Yes, start over</button><button id="no">Keep my kitties</button>';if(id==='yes'){S={got:{},mute:S.mute,ser:S.ser};save();shelf()}if(id==='yes'||id==='no')$('#foot').innerHTML='<button id="reset">Grown-ups: start the collection over</button>'};
+$('#foot').onclick=e=>{const id=e.target.id;if(id==='reset')$('#foot').innerHTML='<span>Start over? Every kitty goes back in its bag.</span><button class="yes" id="yes">Yes, start over</button><button id="no">Keep my kitties</button>';if(id==='yes'){S={got:{},tut:S.tut,mute:S.mute,ser:S.ser};save();shelf()}if(id==='yes'||id==='no')$('#foot').innerHTML='<button id="reset">Grown-ups: start the collection over</button>'};
 
 // unboxing stage
 function phase(x){cur.ph=x;$('#stage').className='stage '+{feel:'feel',solve:'solving',tear:'reveal',ripped:'reveal ripped',done:'reveal ripped done',view:'reveal ripped done view'}[x]}
@@ -625,9 +628,10 @@ function check(){
  if(cur.typed==='')return;const v=+cur.typed,p=cur.p;
  if(v===cur.ans)return win();
  cur.tries++;SFX.boop();shake($('#ans'));bump();
- const m=whyP(v,p),auto=cur.tries>=2&&!cur.H;msg(m);if(!auto)say(m);cur.typed='';setTimeout(()=>{if(cur&&cur.ph==='solve')showAns()},600);
+ const m=whyP(v,p),auto=tut()&&cur.tries>=2&&!cur.H;msg(m);if(!auto)say(m);cur.typed='';setTimeout(()=>{if(cur&&cur.ph==='solve')showAns()},600);
  if(auto)setTimeout(()=>startHelp(m),1200)}
 function startHelp(pre){
+ if(!tut())return;
  if(cur&&cur.p.F)return startHelpF(pre);
  if(!cur||cur.H||cur.ph!=='solve')return;pre=typeof pre==='string'?pre:'';cur.helped=1;cur.H={s:planP(cur.p),i:0,t:''};cur.typed='';showAns();
  $('#help').classList.add('on');$('#crack').hidden=true;msg('Let’s crack it together, one step at a time.');rHelp();say(pre,'Let’s crack it together, one step at a time.',cur.H.s[0].q)}
@@ -662,6 +666,9 @@ function confetti(col){const box=document.createElement('div'),cs=['#ff3d7f','#f
 
 $('#snd1').textContent=sndLabel();$('#shelfbtn').onclick=()=>{Voice.stop();save();window.PP&&PP.exit()};
 document.addEventListener('pointerdown',function un(){ac();document.removeEventListener('pointerdown',un,true)},true);
+const tut=()=>S.tut===true;
+function tutUI(){document.body.classList.toggle('notut',!tut());$('#tutb').textContent=tut()?'Grown-ups: step-by-step help is on (turn off)':'Grown-ups: step-by-step help is off (turn on)'}
+$('#tutfoot').onclick=e=>{if(e.target.id!=='tutb')return;S.tut=!tut();save();tutUI()};tutUI();
 shelf();
 }
 </script>
