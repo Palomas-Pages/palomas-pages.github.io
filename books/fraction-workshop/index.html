@@ -138,6 +138,7 @@ h1{font-size:clamp(38px,7vw,52px);font-weight:800}
 .sticky{margin:4px 0;font:21px/1.15 'Gochi Hand',cursive;background:#fff59d;color:#2a2a2a;padding:10px 14px;transform:rotate(-2deg);box-shadow:0 6px 12px #0003;max-width:250px}
 .crack{min-height:48px;padding:0 18px;border-radius:99px;border:3px solid #2f7bff;color:#2f7bff;font-weight:800;background:var(--card)}
 .crack[hidden]{display:none}
+body.notut .crack{display:none!important}
 .bad{animation:no .4s}
 @keyframes no{25%{transform:translateX(-9px)}75%{transform:translateX(9px)}}
 .prize{display:none;text-align:center;gap:8px;justify-items:center}
@@ -229,6 +230,7 @@ h1{font-size:clamp(38px,7vw,52px);font-weight:800}
 <div id="bonus" hidden></div>
 <main class="grid" id="grid"></main>
 <footer class="foot" id="foot"><button id="reset">Grown-ups: start the collection over</button></footer>
+<footer class="foot" id="tutfoot"><button id="tutb">Grown-ups: step-by-step help is off (turn on)</button></footer>
 <div id="play"><div class="stage" id="stage"></div></div>
 <div id="toast"></div>
 <div class="snowfx" aria-hidden="true"></div>
@@ -617,7 +619,7 @@ function shelf(){
 $('#grid').onclick=e=>{const s=e.target.closest('.slot');if(!s)return;ac();if(s.dataset.v)return view(s.dataset.v);const SE=ser(),i=+s.dataset.p,p=SE.P[i];if(s.classList.contains('lock')){SFX.boop();const m=`Open all ${SE.P.length-1} bags to unlock the Christmas Eve bag!`;toast(m);return say(m)}open(p,p.secret?SE.gold:SE.bc[i%SE.bc.length])};
 $('#bonus').onclick=e=>{if(e.target.id!=='hunt')return;ac();const SE=ser(),pool=SE.P.map(p=>p.toy).filter(k=>S.got[k]&&!S.got[k].shiny),toy=pool[Math.floor(Math.random()*pool.length)];if(!toy)return;const q=gen();open({id:'✦',...q,toy,bonus:1,s:1},SE.bc[Math.floor(Math.random()*SE.bc.length)])};
 $('#snd1').onclick=toggleSnd;
-$('#foot').onclick=e=>{const id=e.target.id;if(id==='reset')$('#foot').innerHTML='<span>Start over? Every friend goes back in their bag.</span><button class="yes" id="yes">Yes, start over</button><button id="no">Keep my friends</button>';if(id==='yes'){S={got:{},mute:S.mute};save();shelf()}if(id==='yes'||id==='no')$('#foot').innerHTML='<button id="reset">Grown-ups: start the collection over</button>'};
+$('#foot').onclick=e=>{const id=e.target.id;if(id==='reset')$('#foot').innerHTML='<span>Start over? Every friend goes back in their bag.</span><button class="yes" id="yes">Yes, start over</button><button id="no">Keep my friends</button>';if(id==='yes'){S={got:{},tut:S.tut,mute:S.mute};save();shelf()}if(id==='yes'||id==='no')$('#foot').innerHTML='<button id="reset">Grown-ups: start the collection over</button>'};
 
 // ---------- unboxing stage ----------
 function phase(x){cur.ph=x;$('#stage').className='stage '+{feel:'feel',solve:'solving',tear:'reveal',ripped:'reveal ripped',done:'reveal ripped done',view:'reveal ripped done view'}[x]}
@@ -673,15 +675,16 @@ function check(){
  const vals={};K.forEach(k=>vals[k]=+cur.v[k]);const r=judge(cur.p,cur.T,vals,cur.v);
  if(r===true)return win();
  cur.tries++;SFX.boop();bump();K.forEach(k=>shake($(`.fb[data-k="${k}"]`)));
- const auto=cur.tries>=2&&!cur.H;msg(r);if(!auto)say(txtSay(r));
+ const auto=tut()&&cur.tries>=2&&!cur.H;msg(r);if(!auto)say(txtSay(r));
  setTimeout(()=>{if(!cur||cur.ph!=='solve'||cur.H)return;K.forEach(k=>{cur.v[k]='';showB(k)});focusB(K[0])},700);
  if(auto)setTimeout(()=>startHelp(r),1200)}
 function pick(c,el){
  if(c===cur.T.c){el.classList.add('ok');return win()}
- cur.tries++;SFX.boop();bump();el.disabled=true;shake(el);const m=chWhy(cur.p,c),auto=cur.tries>=2&&!cur.H;msg(m);if(!auto)say(m);
+ cur.tries++;SFX.boop();bump();el.disabled=true;shake(el);const m=chWhy(cur.p,c),auto=tut()&&cur.tries>=2&&!cur.H;msg(m);if(!auto)say(m);
  if(auto)setTimeout(()=>startHelp(m),1200)}
 // help
 function startHelp(pre){
+ if(!tut())return;
  if(!cur||cur.H||cur.ph!=='solve')return;pre=typeof pre==='string'?pre:'';cur.helped=1;cur.H={s:plan(cur.p,cur.T),i:0};
  const bs=$('#bars');if(bs)bs.hidden=false;
  $('#help').classList.add('on');$('#crack').hidden=true;msg('Let’s work it out together, one step at a time.');rHelp();say(txtSay(pre),'Let’s work it out together, one step at a time.',txtSay(cur.H.s[0].q));
@@ -718,6 +721,9 @@ function confetti(col){const box=document.createElement('div'),cs=['#a78bfa','#f
 
 $('#snd1').textContent=sndLabel();$('#shelfbtn').onclick=()=>{Voice.stop();save();window.PP&&PP.exit()};
 document.addEventListener('pointerdown',function un(){ac();document.removeEventListener('pointerdown',un,true)},true);
+const tut=()=>S.tut===true;
+function tutUI(){document.body.classList.toggle('notut',!tut());$('#tutb').textContent=tut()?'Grown-ups: step-by-step help is on (turn off)':'Grown-ups: step-by-step help is off (turn on)'}
+$('#tutfoot').onclick=e=>{if(e.target.id!=='tutb')return;S.tut=!tut();save();tutUI()};tutUI();
 shelf();
 
 }
